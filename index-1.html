@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus Watch — Security Incident Mapping</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#12161c;
+    --panel:#1b222b;
+    --panel-line:#2a3340;
+    --paper:#f3eee1;
+    --paper-line:#d9d2bf;
+    --alert:#f5a623;
+    --critical:#e2444b;
+    --resolved:#4fa8a0;
+    --text:#e8eaed;
+    --muted:#8b94a0;
+    --ink-text:#22262c;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    line-height:1.5;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  .display{font-family:'Barlow Condensed', sans-serif; font-weight:700; text-transform:uppercase; letter-spacing:0.02em;}
+
+  /* ---- Ticker bar ---- */
+  .ticker{
+    background:#0b0e12;
+    border-bottom:1px solid var(--panel-line);
+    padding:8px 20px;
+    font-size:12px;
+    color:var(--muted);
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .ticker span.live{color:var(--alert);}
+  .ticker span.live::before{
+    content:'●';
+    margin-right:6px;
+    animation:pulse 1.6s infinite;
+  }
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:0.25;}}
+
+  /* ---- Hero ---- */
+  .hero{
+    max-width:1100px;
+    margin:0 auto;
+    padding:48px 20px 24px;
+  }
+  .hero h1{
+    font-size:clamp(2.6rem, 7vw, 4.2rem);
+    line-height:0.95;
+  }
+  .hero h1 .accent{color:var(--alert);}
+  .hero p{
+    color:var(--muted);
+    max-width:520px;
+    margin-top:14px;
+    font-size:15px;
+  }
+
+  /* ---- Zone grid (signature element) ---- */
+  .zone-section{
+    max-width:1100px;
+    margin:0 auto;
+    padding:8px 20px 40px;
+  }
+  .zone-label{
+    font-size:12px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.12em;
+    margin-bottom:10px;
+    display:flex;
+    justify-content:space-between;
+  }
+  .zone-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(110px, 1fr));
+    gap:8px;
+  }
+  .zone-tile{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-radius:4px;
+    padding:12px 10px;
+    position:relative;
+    overflow:hidden;
+    min-height:64px;
+  }
+  .zone-tile .name{
+    font-size:12.5px;
+    font-weight:500;
+  }
+  .zone-tile .count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:20px;
+    margin-top:4px;
+    color:var(--muted);
+  }
+  .zone-tile.hot .count{color:var(--alert);}
+  .zone-tile.flash{
+    animation:flash 1.4s ease-out;
+  }
+  @keyframes flash{
+    0%{background:var(--alert); box-shadow:0 0 0 2px var(--alert);}
+    100%{background:var(--panel); box-shadow:none;}
+  }
+
+  /* ---- Main two column ---- */
+  .main{
+    max-width:1100px;
+    margin:0 auto;
+    padding:0 20px 60px;
+    display:grid;
+    grid-template-columns:1fr;
+    gap:24px;
+  }
+  @media(min-width:860px){
+    .main{grid-template-columns: 1fr 1.1fr;}
+  }
+
+  /* ---- Report card (paper) ---- */
+  .report-card{
+    background:var(--paper);
+    color:var(--ink-text);
+    border-radius:6px;
+    padding:26px 24px;
+    border:1px solid var(--paper-line);
+  }
+  .report-card h2{
+    font-size:1.5rem;
+    margin-bottom:4px;
+  }
+  .report-card .sub{
+    font-size:13px;
+    color:#5c5646;
+    margin-bottom:20px;
+  }
+  .field{margin-bottom:16px;}
+  .field label{
+    display:block;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:#5c5646;
+    margin-bottom:6px;
+  }
+  .field select, .field textarea, .field input[type=text]{
+    width:100%;
+    background:#fffdf8;
+    border:1px solid var(--paper-line);
+    border-radius:4px;
+    padding:10px 12px;
+    font-family:'Inter', sans-serif;
+    font-size:14px;
+    color:var(--ink-text);
+  }
+  .field textarea{resize:vertical; min-height:80px;}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .check-row{
+    display:flex; align-items:center; gap:8px;
+    font-size:13px; color:#5c5646;
+    margin-bottom:20px;
+  }
+  .submit-btn{
+    width:100%;
+    background:var(--ink);
+    color:#fff;
+    border:none;
+    border-radius:4px;
+    padding:13px;
+    font-family:'Barlow Condensed', sans-serif;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    font-size:15px;
+    cursor:pointer;
+  }
+  .submit-btn:hover{background:#2a2f37;}
+  .form-note{
+    font-size:12px;
+    color:#8b8570;
+    margin-top:12px;
+  }
+
+  /* ---- Feed panel ---- */
+  .feed-panel h2{
+    font-size:1.5rem;
+    margin-bottom:4px;
+  }
+  .feed-panel .sub{
+    font-size:13px;
+    color:var(--muted);
+    margin-bottom:18px;
+  }
+  .feed-list{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    max-height:600px;
+    overflow-y:auto;
+  }
+  .feed-empty{
+    background:var(--panel);
+    border:1px dashed var(--panel-line);
+    border-radius:6px;
+    padding:28px 20px;
+    text-align:center;
+    color:var(--muted);
+    font-size:14px;
+  }
+  .entry{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-left:3px solid var(--muted);
+    border-radius:4px;
+    padding:14px 16px;
+  }
+  .entry.sev-critical{border-left-color:var(--critical);}
+  .entry.sev-high{border-left-color:var(--alert);}
+  .entry.sev-medium{border-left-color:#c9a227;}
+  .entry.sev-low{border-left-color:var(--resolved);}
+  .entry-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:10px;
+    margin-bottom:6px;
+  }
+  .entry-id{
+    font-size:11px;
+    color:var(--muted);
+  }
+  .entry-time{
+    font-size:11px;
+    color:var(--muted);
+  }
+  .entry-type{
+    font-size:15px;
+    font-weight:600;
+    margin-bottom:2px;
+  }
+  .entry-meta{
+    font-size:12.5px;
+    color:var(--muted);
+    margin-bottom:6px;
+  }
+  .chip{
+    display:inline-block;
+    font-size:10.5px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    padding:2px 7px;
+    border-radius:10px;
+    margin-right:6px;
+  }
+  .chip.sev-critical{background:rgba(226,68,75,0.18); color:#ff8c90;}
+  .chip.sev-high{background:rgba(245,166,35,0.18); color:var(--alert);}
+  .chip.sev-medium{background:rgba(201,162,39,0.18); color:#e0bc4a;}
+  .chip.sev-low{background:rgba(79,168,160,0.18); color:var(--resolved);}
+  .entry-desc{
+    font-size:13.5px;
+    color:#c7cbd1;
+  }
+
+  footer{
+    text-align:center;
+    font-size:12px;
+    color:var(--muted);
+    padding:20px;
+    border-top:1px solid var(--panel-line);
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .ticker span.live::before, .zone-tile.flash{animation:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="ticker">
+  <span>SIM // CAMPUS SECURITY INCIDENT MAPPING</span>
+  <span class="live" id="tickerCount">0 REPORTS LOGGED</span>
+</div>
+
+<div class="hero">
+  <h1 class="display">See it.<br>Log it. <span class="accent">Map it.</span></h1>
+  <p>Report a security incident on campus in under a minute. Every report drops a pin on the zone grid below so patterns become visible — to students, staff, and landlords alike.</p>
+</div>
+
+<div class="zone-section">
+  <div class="zone-label">
+    <span>Campus zones</span>
+    <span id="zoneTotalLabel">0 active reports</span>
+  </div>
+  <div class="zone-grid" id="zoneGrid"></div>
+</div>
+
+<div class="main">
+
+  <div class="report-card">
+    <h2 class="display">File a report</h2>
+    <div class="sub">Details are stored on this device only.</div>
+
+    <form id="reportForm">
+      <div class="field">
+        <label for="reporterType">I am a</label>
+        <select id="reporterType" required>
+          <option value="">Select one</option>
+          <option>Student</option>
+          <option>Staff</option>
+          <option>Landlord</option>
+        </select>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="incidentType">Incident type</label>
+          <select id="incidentType" required>
+            <option value="">Select one</option>
+            <option>Theft / Stealing</option>
+            <option>Stabbing / Assault</option>
+            <option>Sexual Assault</option>
+            <option>Murder</option>
+            <option>Suspicious Activity</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="severity">Severity</label>
+          <select id="severity" required>
+            <option value="">Select one</option>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="zone">Zone / location</label>
+        <select id="zone" required>
+          <option value="">Select a zone</option>
+          <option>Hostel Block A</option>
+          <option>Hostel Block B</option>
+          <option>Off-Campus Lodge</option>
+          <option>Library</option>
+          <option>Sports Complex</option>
+          <option>Main Gate</option>
+          <option>Lecture Halls</option>
+          <option>Car Park</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="description">What happened</label>
+        <textarea id="description" placeholder="Briefly describe the incident — what, when, anything you saw." required></textarea>
+      </div>
+
+      <div class="check-row">
+        <input type="checkbox" id="anonymous">
+        <label for="anonymous" style="margin:0; text-transform:none; letter-spacing:0; color:#5c5646;">Submit anonymously</label>
+      </div>
+
+      <button type="submit" class="submit-btn">Submit report</button>
+      <div class="form-note">This is a class prototype. In an emergency, contact campus security or the police directly.</div>
+    </form>
+  </div>
+
+  <div class="feed-panel">
+    <h2 class="display">Live incident log</h2>
+    <div class="sub">Most recent reports across all zones.</div>
+    <div class="feed-list" id="feedList">
+      <div class="feed-empty">No incidents reported yet. Reports you submit will appear here.</div>
+    </div>
+  </div>
+
+</div>
+
+<footer>SIM Prototype — Security Incident Mapping · Built for SEN202</footer>
+
+<script>
+  const ZONES = ["Hostel Block A","Hostel Block B","Off-Campus Lodge","Library","Sports Complex","Main Gate","Lecture Halls","Car Park"];
+  const STORAGE_KEY = "sim_incidents";
+
+  function loadIncidents(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    }catch(e){
+      return [];
+    }
+  }
+
+  function saveIncidents(list){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+
+  function formatTime(iso){
+    const d = new Date(iso);
+    return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}) + ' · ' +
+           d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+  }
+
+  function renderZoneGrid(incidents, flashZone){
+    const grid = document.getElementById('zoneGrid');
+    grid.innerHTML = '';
+    ZONES.forEach(zone => {
+      const count = incidents.filter(i => i.zone === zone).length;
+      const tile = document.createElement('div');
+      tile.className = 'zone-tile' + (count > 0 ? ' hot' : '') + (zone === flashZone ? ' flash' : '');
+      tile.innerHTML = `<div class="name">${zone}</div><div class="count mono">${String(count).padStart(2,'0')}</div>`;
+      grid.appendChild(tile);
+    });
+    document.getElementById('zoneTotalLabel').textContent = incidents.length + ' active report' + (incidents.length === 1 ? '' : 's');
+  }
+
+  function renderFeed(incidents){
+    const list = document.getElementById('feedList');
+    if(incidents.length === 0){
+      list.innerHTML = '<div class="feed-empty">No incidents reported yet. Reports you submit will appear here.</div>';
+      return;
+    }
+    list.innerHTML = '';
+    const sorted = [...incidents].sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+    sorted.forEach(inc => {
+      const entry = document.createElement('div');
+      entry.className = 'entry sev-' + inc.severity;
+      entry.innerHTML = `
+        <div class="entry-top">
+          <span class="entry-id mono">CASE-${inc.id}</span>
+          <span class="entry-time mono">${formatTime(inc.timestamp)}</span>
+        </div>
+        <div class="entry-type">${inc.type}</div>
+        <div class="entry-meta">
+          <span class="chip sev-${inc.severity}">${inc.severity}</span>
+          ${inc.zone} · reported by ${inc.anonymous ? 'Anonymous' : inc.reporterType}
+        </div>
+        <div class="entry-desc">${inc.description}</div>
+      `;
+      list.appendChild(entry);
+    });
+  }
+
+  function updateTicker(incidents){
+    document.getElementById('tickerCount').textContent = incidents.length + ' REPORTS LOGGED';
+  }
+
+  function renderAll(flashZone){
+    const incidents = loadIncidents();
+    renderZoneGrid(incidents, flashZone);
+    renderFeed(incidents);
+    updateTicker(incidents);
+  }
+
+  document.getElementById('reportForm').addEventListener('submit', function(e){
+    e.preventDefault();
+
+    const reporterType = document.getElementById('reporterType').value;
+    const incidentType = document.getElementById('incidentType').value;
+    const severity = document.getElementById('severity').value;
+    const zone = document.getElementById('zone').value;
+    const description = document.getElementById('description').value.trim();
+    const anonymous = document.getElementById('anonymous').checked;
+
+    if(!reporterType || !incidentType || !severity || !zone || !description){
+      alert('Please fill in every field before submitting.');
+      return;
+    }
+
+    const incidents = loadIncidents();
+    const newIncident = {
+      id: String(incidents.length + 1).padStart(4,'0'),
+      reporterType, type: incidentType, severity, zone, description, anonymous,
+      timestamp: new Date().toISOString()
+    };
+    incidents.push(newIncident);
+    saveIncidents(incidents);
+
+    this.reset();
+    renderAll(zone);
+  });
+
+  renderAll(null);
+</script>
+
+</body>
+</html>
